@@ -270,6 +270,10 @@ export function Stage({
   // Drop a trailing "(ESV)" version tag from the caption — the footer no longer
   // carries the version marker (covers decks built before this change).
   const caption = (slide?.caption ?? '').replace(/\s*\(ESV\)\s*$/i, '')
+  // A sermon outline's caption is its title — the header the points sit under —
+  // so it is drawn ABOVE them as a heading, not at the foot where a verse's
+  // reference goes. (Not beside a QR code: that layout is a row.)
+  const heading = slide?.outline && caption && !qr ? caption : ''
 
   // The Go Live screen spaces itself: with the text auto-fitted, a fixed line
   // spacing just trades font size for air and leaves whatever room is spare
@@ -452,6 +456,18 @@ export function Stage({
 
       {showText && (
         <div className="stage-textwrap">
+          {heading && (
+            <div
+              className="stage-heading"
+              style={{
+                color: theme.captionColor,
+                fontFamily: theme.fontFamily,
+                ...(outlineOn(theme) ? { textShadow: OUTLINE_CAPTION_SHADOW } : {})
+              }}
+            >
+              {heading}
+            </div>
+          )}
           <div className="stage-fitbox" ref={boxRef}>
             <div
               ref={ref}
@@ -463,7 +479,7 @@ export function Stage({
               ))}
             </div>
           </div>
-          {caption && (
+          {caption && !heading && (
             <div
               className="stage-caption"
               style={{

@@ -90,7 +90,7 @@ export function SermonOutlineDialog({
 
         <div className="modal-body">
           <label className="outline-field">
-            <span>Sermon title (optional)</span>
+            <span>Sermon Outline Header (optional) — shown above the points</span>
             <input
               className="search"
               value={title}

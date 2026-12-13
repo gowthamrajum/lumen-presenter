@@ -153,6 +153,20 @@
   word-break: break-word;
 }
 
+/* A sermon outline's title, over its points. Larger and bolder than a verse
+   reference — it names what the slide is — but fixed, so the auto-fit still
+   gives the points the rest of the slide. */
+.stage-heading {
+  flex: 0 0 auto;
+  text-align: center;
+  font-size: 7cqmin;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding-bottom: 2%;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
 .stage-caption {
   flex: 0 0 auto;
   text-align: center;
