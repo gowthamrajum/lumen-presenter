@@ -93,14 +93,13 @@ export function PsalmsSource(): JSX.Element {
     if (!toAdd.length) return
     const first = toAdd[0]
     const verseList = compactVerses(toAdd.map((v) => v.verse))
-    const title =
-      toAdd.length === 1 ? `Psalm ${first.chapter}:${first.verse}` : `Psalm ${first.chapter}:${verseList}`
-    // Reference for the Responsive-Reading heading: whole chapter → "23";
-    // a range/list/selection → "23:1-4,6".
+    // The reading's reference, for its title and its Responsive-Reading card:
+    // whole chapter → "23"; a range/list/selection → "23:1-4,6".
     const wholeChapter = !rangeOn && !versePick && selectedVerses.length === 0
     const reference = wholeChapter
       ? `${first.chapter}`
       : `${first.chapter}:${toAdd.length > 1 ? verseList : String(first.verse)}`
+    const title = `Psalm ${reference}`
     addPsalm({ title, slides: psalmSlides(toAdd, lang), reference }, goLive)
     setSelected(new Set())
   }
