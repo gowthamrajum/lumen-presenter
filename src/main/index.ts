@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, screen, dialog, protocol } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, screen, dialog, protocol, powerSaveBlocker } from 'electron'
 import { initAutoUpdate } from './autoUpdate'
 import { relayBase, startServiceFeed, stopServiceFeed } from './serviceFeed'
 import { rendererBase, startRendererServer, stopRendererServer } from './rendererServer'
@@ -340,6 +340,27 @@ function closeAllOutputs(): void {
     win.destroy()
   }
   outputs.clear()
+  syncSleepBlock()
+}
+
+/**
+ * While Lumen is presenting — any output screen (projector or stage monitor) is
+ * open — neither the display nor the computer may go to sleep. An idle timer
+ * firing mid-sermon blanks the projector, and on a laptop it suspends the whole
+ * service: the relay drops, the phones lose the screen. 'prevent-display-sleep'
+ * holds the system awake too (macOS PreventUserIdleDisplaySleep, Windows
+ * ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED). Released as soon as the last
+ * output closes, so an idle Lumen left open still lets the machine rest.
+ */
+let sleepBlock: number | null = null
+function syncSleepBlock(): void {
+  const presenting = [...outputs.values()].some((w) => !w.isDestroyed())
+  if (presenting && sleepBlock === null) {
+    sleepBlock = powerSaveBlocker.start('prevent-display-sleep')
+  } else if (!presenting && sleepBlock !== null) {
+    if (powerSaveBlocker.isStarted(sleepBlock)) powerSaveBlocker.stop(sleepBlock)
+    sleepBlock = null
+  }
 }
 
 /** Assign an output role to a display (opening / replacing / closing its window). */
@@ -389,6 +410,8 @@ function screensStatus(): ScreenInfo[] {
 }
 
 function broadcastScreens(): void {
+  // Every open and close of an output comes through here.
+  syncSleepBlock()
   controlWindow?.webContents.send(IPC.screensChanged, screensStatus())
   syncAudioOwner()
   // Opening or closing a screen can move the motion to another one.
