@@ -322,6 +322,11 @@ export interface LiveState {
     /** 0-based position of the item's outline slide, when it has one — so the
      *  phone operator can offer "Back to outline" and `goto` straight to it. */
     outline?: number
+    /** 0-based positions of EVERY outline slide in the item (a split outline is
+     *  several), so the sermon phone can pin the outline in its history. */
+    outlines?: number[]
+    /** The outline's header (its slides' caption); '' when untitled. */
+    outlineTitle?: string
   }>
   /** The service's name, so the broadcast directory can label a session by the
    *  service rather than by whatever slide happens to be live. */
