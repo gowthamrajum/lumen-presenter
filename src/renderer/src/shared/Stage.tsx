@@ -149,14 +149,15 @@ function BackgroundLayer({
     return <div className={cls} style={{ background: bg.value }} />
   }
   if (bg.type === 'video') {
-    if (still) {
+    if (still || bg.still) {
       // #t=0.1 makes the browser decode a frame to show while paused; at 0 it
-      // can sit on black until played.
+      // can sit on black until played. A video held still for good starts a
+      // second in, past the fade from black most loops open with.
       return (
         <video
           className="stage-bg"
           style={{ objectFit: bg.fit ?? 'cover' }}
-          src={`${src}#t=0.1`}
+          src={`${src}#t=${bg.still ? 1 : 0.1}`}
           muted
           playsInline
           preload="metadata"

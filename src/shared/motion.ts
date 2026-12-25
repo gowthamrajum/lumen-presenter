@@ -41,8 +41,12 @@ export function stillUnlessSong(
   if (itemKind === 'song') return slide
   const own = slide.background
   if (own && !hasWords(slide)) return slide // the video is the slide
-  const effective = own ?? serviceBackground
-  return effective.type === 'video' ? { ...slide, background: STILL_BACKGROUND } : slide
+  // A video chosen for this card (or its item) on purpose is held on a frame
+  // of itself, so the choice still shows; only the service's own background
+  // falls back to the plain still.
+  if (own?.type === 'video') return own.still ? slide : { ...slide, background: { ...own, still: true } }
+  if (own) return slide
+  return serviceBackground.type === 'video' ? { ...slide, background: STILL_BACKGROUND } : slide
 }
 
 /**

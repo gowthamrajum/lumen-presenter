@@ -19,6 +19,15 @@ const swatchBg = (bg: Background): React.CSSProperties =>
     ? { backgroundImage: `url(${bg.value})`, backgroundSize: 'cover', backgroundPosition: 'center' }
     : { background: bg.value }
 
+/** The library's groups, as the web's admin page names them. */
+const USE_LABEL: Record<string, string> = {
+  'use:welcome': 'Welcome',
+  'use:worship': 'Praise & Worship',
+  'use:songs': 'Songs',
+  'use:sermon': 'Sermon',
+  'use:cards': 'Other cards'
+}
+
 export function MediaSource(): JSX.Element {
   const media = useStore((s) => s.media)
   const importMedia = useStore((s) => s.importMedia)
@@ -225,7 +234,13 @@ export function MediaSource(): JSX.Element {
                 {library && library.length > 0 && (() => {
                   const counts = new Map<string, number>()
                   for (const b of library) for (const t of b.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1)
-                  const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+                  // The library's groups (set on the web: "use:songs") come
+                  // first, by name; the descriptive tags follow, most used first.
+                  const isGroup = (t: string): boolean => t.startsWith('use:')
+                  const tags = [...counts.entries()].sort(
+                    (a, b) =>
+                      Number(isGroup(b[0])) - Number(isGroup(a[0])) || b[1] - a[1] || a[0].localeCompare(b[0])
+                  )
                   const q = bgQuery.trim().toLowerCase().replace(/^#/, '')
                   const shown = library.filter(
                     (b) =>
@@ -249,7 +264,7 @@ export function MediaSource(): JSX.Element {
                               className={`bg-tag ${bgTag === t ? 'active' : ''}`}
                               onClick={() => setBgTag((cur) => (cur === t ? null : t))}
                             >
-                              #{t} <span>{n}</span>
+                              {isGroup(t) ? (USE_LABEL[t] ?? t.slice(4)) : `#${t}`} <span>{n}</span>
                             </button>
                           ))}
                         </div>

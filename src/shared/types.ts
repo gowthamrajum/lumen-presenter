@@ -72,6 +72,9 @@ export interface Background {
   fit?: 'cover' | 'contain'
   /** optional motion for color/gradient backgrounds (CSS anim id, e.g. 'aurora') */
   anim?: string
+  /** A video held on one frame — a background chosen for a card with words
+   *  outside a song, where motion isn't played (see shared/motion). */
+  still?: boolean
 }
 
 /** A background in the shared library: uploaded once, offered on every presenter. */

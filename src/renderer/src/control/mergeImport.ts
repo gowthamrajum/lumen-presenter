@@ -258,9 +258,33 @@ export const withoutSource = (items: ServiceItem[], serviceId: number): ServiceI
  * each song), so the web cannot send them as items — it names the section and
  * the background, and they are applied here.
  */
-export type SectionId = 'worship' | 'clock' | 'sermon' | 'communion' | 'offerings' | 'benediction' | 'announcements'
+export type SectionId =
+  | 'welcome'
+  | 'clock'
+  | 'worship'
+  | 'sundayschool'
+  | 'sermon'
+  | 'communion'
+  | 'offerings'
+  | 'benediction'
+  | 'announcements'
+  | 'thankyou'
 export type SectionBackgrounds = Partial<Record<SectionId, Background>>
-const SECTION_IDS: SectionId[] = ['worship', 'clock', 'sermon', 'communion', 'offerings', 'benediction', 'announcements']
+const SECTION_IDS: SectionId[] = [
+  'welcome',
+  'clock',
+  'worship',
+  'sundayschool',
+  'sermon',
+  'communion',
+  'offerings',
+  'benediction',
+  'announcements',
+  'thankyou'
+]
+/** The template's clips: for these the web's choice IS the video, not a
+ *  background behind words. */
+const CLIPS: SectionId[] = ['welcome', 'sundayschool', 'thankyou']
 
 function sectionOf(it: ServiceItem): SectionId | null {
   const t = it.title.trim()
@@ -268,6 +292,12 @@ function sectionOf(it: ServiceItem): SectionId | null {
   // Everything below is a card, never a song or a reading that happens to
   // share a word with one ("Offering song", "Communion hymn").
   if (it.kind === 'song' || it.kind === 'scripture') return null
+  if (it.kind === 'video' || it.kind === 'media') {
+    if (/^welcome$/i.test(t)) return 'welcome'
+    if (SUNDAY_SCHOOL.test(t)) return 'sundayschool'
+    if (/^thank you$/i.test(t)) return 'thankyou'
+    return null
+  }
   if (it.kind === 'countdown' || /^clock$/i.test(t)) return 'clock'
   if (SERMON.test(t)) return 'sermon'
   if (/communion|ప్రభు భోజనం/i.test(t)) return 'communion'
@@ -296,12 +326,28 @@ export function sectionBackgroundsOf(service: unknown): SectionBackgrounds | nul
  * background. A card that brought its own slide background (Communion's wine)
  * keeps it unless the web picks one for it.
  */
-export function applySectionBackgrounds(items: ServiceItem[], sections: SectionBackgrounds | null): ServiceItem[] {
+export function applySectionBackgrounds(
+  items: ServiceItem[],
+  sections: SectionBackgrounds | null,
+  /** what a clip goes back to when the web leaves it unset (the standard
+   *  video, or this computer's Christmas/Easter welcome) */
+  clipDefaults: Partial<Record<SectionId, Background>> = {}
+): ServiceItem[] {
   if (!sections) return items
   return items.map((it) => {
     const id = sectionOf(it)
     if (!id) return it
     const bg = sections[id]
+    if (CLIPS.includes(id)) {
+      // The clip's one wordless slide carries the video.
+      const video = bg ?? clipDefaults[id]
+      if (!video || it.slides.length !== 1 || it.slides[0].lines?.some((l) => l.trim())) return it
+      return {
+        ...it,
+        kind: video.type === 'image' ? 'media' : 'video',
+        slides: [{ ...it.slides[0], background: video }]
+      }
+    }
     if (bg) {
       return {
         ...it,

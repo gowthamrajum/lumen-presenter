@@ -75,6 +75,13 @@ function clip(title: string, file: string | Background): ServiceItem {
   }
 }
 
+/** The template's clips as it builds them, for a service on this date —
+ *  what each goes back to when the web stops choosing a video for it. */
+export function clipDefaults(date?: Date): Partial<Record<'welcome' | 'sundayschool' | 'thankyou', Background>> {
+  const std = (file: string): Background => ({ type: 'video', value: `${MEDIA_BASE}/${file}`, fit: 'cover' })
+  return { welcome: welcomeBackground(date).background, sundayschool: std('sunday-school.mp4'), thankyou: std('thank-you.mp4') }
+}
+
 /** The pre-service clock — the one item the stream carries. */
 function clock(): ServiceItem {
   return { id: uid(), title: 'Clock', kind: 'countdown', slides: [clockSlide()], ...ON_AIR_WITH_OBS }
