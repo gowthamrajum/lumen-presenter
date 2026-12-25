@@ -1,4 +1,4 @@
-import type { ItemSource, ServiceItem } from '@shared/types'
+import type { Background, ItemSource, ServiceItem } from '@shared/types'
 import { isOutline, outlineIndex } from './outline'
 
 /** The cards a merge files things against, by the title they are built with. */
@@ -253,34 +253,66 @@ export const withoutSource = (items: ServiceItem[], serviceId: number): ServiceI
     .filter((it) => it.source?.serviceId !== serviceId)
 
 /**
- * Backgrounds the operator gave a web service's items, kept across a re-pull.
- *
- * A new version of the service replaces its items outright — fresh ids, fresh
- * slides — so a background chosen for "the second song" would otherwise vanish
- * the moment the worship leader fixes a typo on the web. The same item is
- * recognised by its title and which occurrence of that title it is, which is
- * how the second of three Praise & Worship cards stays itself. Only fills in:
- * an item that already has a background keeps it.
+ * The cards a background can be set for on the web, by section. Lumen builds
+ * these cards itself (the template, and the Praise & Worship card in front of
+ * each song), so the web cannot send them as items — it names the section and
+ * the background, and they are applied here.
  */
-export function carryBackgrounds(before: ServiceItem[], after: ServiceItem[], serviceId: number): ServiceItem[] {
-  const keys = (list: ServiceItem[]): (string | null)[] => {
-    const seen = new Map<string, number>()
-    return list.map((it) => {
-      if (it.source?.serviceId !== serviceId) return null
-      const n = seen.get(it.title) ?? 0
-      seen.set(it.title, n + 1)
-      return `${it.title}\u0000${n}`
-    })
+export type SectionId = 'worship' | 'clock' | 'sermon' | 'communion' | 'offerings' | 'benediction' | 'announcements'
+export type SectionBackgrounds = Partial<Record<SectionId, Background>>
+const SECTION_IDS: SectionId[] = ['worship', 'clock', 'sermon', 'communion', 'offerings', 'benediction', 'announcements']
+
+function sectionOf(it: ServiceItem): SectionId | null {
+  const t = it.title.trim()
+  if (/^praise & worship$|^స్తుతి ఆరాధన$/i.test(t)) return 'worship'
+  // Everything below is a card, never a song or a reading that happens to
+  // share a word with one ("Offering song", "Communion hymn").
+  if (it.kind === 'song' || it.kind === 'scripture') return null
+  if (it.kind === 'countdown' || /^clock$/i.test(t)) return 'clock'
+  if (SERMON.test(t)) return 'sermon'
+  if (/communion|ప్రభు భోజనం/i.test(t)) return 'communion'
+  if (OFFERINGS.test(t)) return 'offerings'
+  if (/benediction|blessing|దీవెన/i.test(t)) return 'benediction'
+  if (ANNOUNCEMENTS.test(t)) return 'announcements'
+  return null
+}
+
+/** A web service's section backgrounds, or null when it predates them (then
+ *  the cards are left exactly as they are). */
+export function sectionBackgroundsOf(service: unknown): SectionBackgrounds | null {
+  const raw = (service as { sectionBackgrounds?: unknown } | null)?.sectionBackgrounds
+  if (!raw || typeof raw !== 'object') return null
+  const out: SectionBackgrounds = {}
+  for (const id of SECTION_IDS) {
+    const bg = (raw as Record<string, unknown>)[id] as Background | undefined
+    if (bg && typeof bg === 'object' && typeof bg.value === 'string' && typeof bg.type === 'string') out[id] = bg
   }
-  const had = new Map<string, NonNullable<ServiceItem['background']>>()
-  keys(before).forEach((k, i) => {
-    const bg = before[i].background
-    if (k && bg) had.set(k, bg)
-  })
-  if (!had.size) return after
-  const ak = keys(after)
-  return after.map((it, i) => {
-    const bg = ak[i] ? had.get(ak[i]!) : undefined
-    return bg && !it.background ? { ...it, background: bg } : it
+  return out
+}
+
+/**
+ * Put the web's section backgrounds on the cards. The web is the only place
+ * they are chosen, so a section it leaves unset goes back to the service's
+ * background. A card that brought its own slide background (Communion's wine)
+ * keeps it unless the web picks one for it.
+ */
+export function applySectionBackgrounds(items: ServiceItem[], sections: SectionBackgrounds | null): ServiceItem[] {
+  if (!sections) return items
+  return items.map((it) => {
+    const id = sectionOf(it)
+    if (!id) return it
+    const bg = sections[id]
+    if (bg) {
+      return {
+        ...it,
+        background: bg,
+        // the item's background sits behind slides with none of their own, so
+        // a card's built-in one would hide it
+        slides: it.slides.map((sl) => (sl.background && sl.lines?.length ? { ...sl, background: undefined } : sl))
+      }
+    }
+    if (!it.background) return it
+    const { background: _bg, ...rest } = it
+    return rest
   })
 }
