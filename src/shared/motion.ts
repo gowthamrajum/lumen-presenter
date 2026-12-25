@@ -1,6 +1,15 @@
 import { DEFAULT_BACKGROUND, type Background, type ItemKind, type SlideContent } from './types'
 
 /**
+ * A slide with its item's background behind it, when the slide has none of its
+ * own — the one place the item's choice is applied, so the projector, the
+ * previews and the phones all see the same thing.
+ */
+export function withItemBackground(slide: SlideContent, item: { background?: Background } | undefined): SlideContent {
+  return slide.background || !item?.background ? slide : { ...slide, background: item.background }
+}
+
+/**
  * Where a motion (video) background may play.
  *
  * Two rules, both the church's: motion is for SONGS — a verse, a notice, a

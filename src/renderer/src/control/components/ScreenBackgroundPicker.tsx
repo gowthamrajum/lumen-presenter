@@ -37,6 +37,39 @@ export function ScreenBackgroundPicker({
   onPicked: () => void
 }): JSX.Element {
   const setScreenBackground = useStore((s) => s.setScreenBackground)
+  return (
+    <BackgroundChoices
+      current={current}
+      onPick={(bg) => {
+        void setScreenBackground(displayId, bg)
+        onPicked()
+      }}
+      onColor={(bg) => void setScreenBackground(displayId, bg)}
+      hint="Replaces the background behind the words on this screen only. A video plays on songs only, and only on the Motion screen — elsewhere it shows the default still."
+    />
+  )
+}
+
+/**
+ * The places a background is chosen from — the shared library, the media
+ * imported on this computer, the presets, a colour — and "Same as service" to
+ * follow the main one again. Shared by a screen's own background and an item's.
+ */
+export function BackgroundChoices({
+  current,
+  onPick,
+  onColor,
+  hint,
+  noneLabel = 'Same as service'
+}: {
+  current: Background | undefined
+  /** a final choice; null = follow the service */
+  onPick: (bg: Background | null) => void
+  /** the colour well, which reports as it is dragged */
+  onColor: (bg: Background) => void
+  hint?: string
+  noneLabel?: string
+}): JSX.Element {
   const media = useStore((s) => s.media)
   const [library, setLibrary] = useState<LibraryBackground[] | null>(null)
 
@@ -48,10 +81,7 @@ export function ScreenBackgroundPicker({
     }
   }, [])
 
-  const pick = (bg: Background | null): void => {
-    void setScreenBackground(displayId, bg)
-    onPicked()
-  }
+  const pick = onPick
 
   const imported = media.filter((m) => !m.isAudio)
 
@@ -59,7 +89,7 @@ export function ScreenBackgroundPicker({
     <div className="screen-bg-picker">
       <button className={`motion-opt ${!current ? 'active' : ''}`} onClick={() => pick(null)}>
         <span className="motion-dot" />
-        Same as service
+        {noneLabel}
       </button>
 
       {!!library?.length && (
@@ -137,15 +167,12 @@ export function ScreenBackgroundPicker({
           <input
             type="color"
             value={current?.type === 'color' ? current.value : '#000000'}
-            onChange={(e) => void setScreenBackground(displayId, { type: 'color', value: e.target.value })}
+            onChange={(e) => onColor({ type: 'color', value: e.target.value })}
           />
         </label>
       </div>
 
-      <div className="screens-hint">
-        Replaces the background behind the words on this screen only. A video plays on songs only, and only on the
-        Motion screen — elsewhere it shows the default still.
-      </div>
+      {hint && <div className="screens-hint">{hint}</div>}
     </div>
   )
 }

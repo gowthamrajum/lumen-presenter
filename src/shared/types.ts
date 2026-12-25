@@ -460,6 +460,13 @@ export interface ServiceItem {
    * never appears in a service Cantica itself saved.
    */
   slot?: 'worship' | 'offering' | 'communion' | 'media' | 'sermon'
+  /**
+   * This item's own background, behind every slide of it that has none of its
+   * own — one song on the snow, the Praise & Worship cards on gold. Between the
+   * slide's and the service's: a slide's own background still wins, and an
+   * item without one follows the service.
+   */
+  background?: Background
 }
 
 /** A worship service / setlist: an ordered collection of items plus the look

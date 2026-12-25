@@ -251,3 +251,36 @@ export const withoutSource = (items: ServiceItem[], serviceId: number): ServiceI
         : it
     )
     .filter((it) => it.source?.serviceId !== serviceId)
+
+/**
+ * Backgrounds the operator gave a web service's items, kept across a re-pull.
+ *
+ * A new version of the service replaces its items outright — fresh ids, fresh
+ * slides — so a background chosen for "the second song" would otherwise vanish
+ * the moment the worship leader fixes a typo on the web. The same item is
+ * recognised by its title and which occurrence of that title it is, which is
+ * how the second of three Praise & Worship cards stays itself. Only fills in:
+ * an item that already has a background keeps it.
+ */
+export function carryBackgrounds(before: ServiceItem[], after: ServiceItem[], serviceId: number): ServiceItem[] {
+  const keys = (list: ServiceItem[]): (string | null)[] => {
+    const seen = new Map<string, number>()
+    return list.map((it) => {
+      if (it.source?.serviceId !== serviceId) return null
+      const n = seen.get(it.title) ?? 0
+      seen.set(it.title, n + 1)
+      return `${it.title}\u0000${n}`
+    })
+  }
+  const had = new Map<string, NonNullable<ServiceItem['background']>>()
+  keys(before).forEach((k, i) => {
+    const bg = before[i].background
+    if (k && bg) had.set(k, bg)
+  })
+  if (!had.size) return after
+  const ak = keys(after)
+  return after.map((it, i) => {
+    const bg = ak[i] ? had.get(ak[i]!) : undefined
+    return bg && !it.background ? { ...it, background: bg } : it
+  })
+}

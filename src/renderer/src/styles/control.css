@@ -3806,3 +3806,39 @@ select:focus {
   height: 100%;
   object-fit: cover;
 }
+
+/* ---------- an item's own background ---------- */
+.item-bg-btn {
+  max-width: 220px;
+  margin-left: auto;
+}
+.item-bg-btn.is-set {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.item-bg-btn {
+  align-self: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.modal.item-bg-dialog {
+  width: min(640px, 100%);
+}
+.item-bg-dialog .screen-bg-picker {
+  max-height: none;
+  overflow: visible;
+}
+.item-bg-dialog .bg-gallery {
+  grid-template-columns: repeat(4, 1fr);
+}
+.item-bg-twins {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.item-bg-file {
+  align-self: flex-start;
+}

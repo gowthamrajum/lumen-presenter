@@ -5,6 +5,7 @@ import { SermonVerseDialog } from './SermonVerseDialog'
 import { SermonOutlineDialog } from './SermonOutlineDialog'
 import { MediaTransport } from './MediaTransport'
 import { WelcomeVideoBar, isWelcomeItem } from './WelcomeVideo'
+import { ItemBackgroundButton, takesBackground } from './ItemBackground'
 import { Icon } from '../../shared/Icon'
 
 /** Center panel — the slides of the currently-selected schedule item. Clicking
@@ -94,6 +95,7 @@ export function SlidesPanel(): JSX.Element {
         <span className="slides-sub">
           {item.slides.length} slide{item.slides.length === 1 ? '' : 's'}
         </span>
+        {takesBackground(item) && <ItemBackgroundButton item={item} />}
         {isMediaItem && (
           <>
             <button
@@ -136,6 +138,7 @@ export function SlidesPanel(): JSX.Element {
             key={sl.id}
             slide={sl}
             itemKind={item.kind}
+            itemBackground={item.background}
             siblings={item.slides}
             index={i}
             live={sl.id === liveId}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
+import { withItemBackground } from '@shared/motion'
 import { Stage } from '../../shared/Stage'
 import { Icon, type IconName } from '../../shared/Icon'
 import { GO_LIVE_LINE_SPACING, type LiveState } from '@shared/types'
@@ -51,7 +52,8 @@ function AdvanceCountdown(): JSX.Element | null {
 
 export function LivePanel(): JSX.Element {
   const items = useStore((s) => s.items)
-  const deck = useMemo(() => items.flatMap((it) => it.slides), [items])
+  // Each slide with its item's background behind it, as the projector shows it.
+  const deck = useMemo(() => items.flatMap((it) => it.slides.map((sl) => withItemBackground(sl, it))), [items])
   const liveId = useStore((s) => s.liveId)
   const theme = useStore((s) => s.theme)
   const background = useStore((s) => s.background)

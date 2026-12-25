@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { Stage } from '../../shared/Stage'
 import { Icon } from '../../shared/Icon'
-import type { ItemKind, LiveState, SlideContent } from '@shared/types'
-import { stillUnlessSong } from '@shared/motion'
+import type { Background, ItemKind, LiveState, SlideContent } from '@shared/types'
+import { stillUnlessSong, withItemBackground } from '@shared/motion'
 import { withSongCap } from '../../shared/songSizing'
 
 export function SlideThumb({
   slide,
   itemKind,
+  itemBackground,
   siblings,
   index,
   live,
@@ -22,6 +23,8 @@ export function SlideThumb({
   slide: SlideContent
   /** The item's kind — a thumbnail shows motion only where a song would. */
   itemKind?: ItemKind
+  /** the item's own background, behind a slide that has none */
+  itemBackground?: Background
   /** the item's slides — a thumbnail sizes its text in step with the song, as the projector will */
   siblings?: SlideContent[]
   index: number
@@ -38,7 +41,11 @@ export function SlideThumb({
   // The preview shows it as the projector will — outside a song, a video
   // background is still. Only the preview: edits and moves act on the slide
   // itself, so the still is never saved into it.
-  const shown = withSongCap(stillUnlessSong(slide, itemKind, background), siblings, theme)
+  const shown = withSongCap(
+    stillUnlessSong(withItemBackground(slide, { background: itemBackground }), itemKind, background),
+    siblings,
+    theme
+  )
   const goLive = useStore((s) => s.goLive)
   const removeSlide = useStore((s) => s.removeSlide)
   const duplicateSlide = useStore((s) => s.duplicateSlide)

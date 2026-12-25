@@ -4,6 +4,7 @@ import { Stage } from '../../shared/Stage'
 import { Icon } from '../../shared/Icon'
 import { DEFAULT_OBS_STYLE, type LiveState, type ObsStyle, type SlideContent } from '@shared/types'
 import { stripSingingMarks } from '@shared/lyrics'
+import { withItemBackground } from '@shared/motion'
 
 /** Any character from the Telugu Unicode block. */
 const TELUGU = /[ఀ-౿]/
@@ -222,7 +223,8 @@ export function ParityDisplay(): JSX.Element | null {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, setOpen, goNext, goPrev])
 
-  const deck = useMemo(() => items.flatMap((it) => it.slides), [items])
+  // Each slide with its item's background behind it, as the projector shows it.
+  const deck = useMemo(() => items.flatMap((it) => it.slides.map((sl) => withItemBackground(sl, it))), [items])
   const slide = deck.find((d) => d.id === liveId) ?? null
 
   // An item turned off for a channel sends that channel no slide at all, so the
