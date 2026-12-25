@@ -4,6 +4,7 @@ import { SlideThumb } from './SlideThumb'
 import { SermonVerseDialog } from './SermonVerseDialog'
 import { SermonOutlineDialog } from './SermonOutlineDialog'
 import { MediaTransport } from './MediaTransport'
+import { WelcomeVideoBar, isWelcomeItem } from './WelcomeVideo'
 import { Icon } from '../../shared/Icon'
 
 /** Center panel — the slides of the currently-selected schedule item. Clicking
@@ -127,6 +128,7 @@ export function SlidesPanel(): JSX.Element {
           </button>
         </div>
       )}
+      {item && isWelcomeItem(item) && <WelcomeVideoBar key={item.id} item={item} />}
       {hasPlayable && item && <MediaTransport item={item} />}
       <div className="slides-grid">
         {item.slides.map((sl, i) => (

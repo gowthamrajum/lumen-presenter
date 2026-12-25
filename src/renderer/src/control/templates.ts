@@ -4,6 +4,7 @@ import { clockSlide } from './slides'
 import { COMMUNION } from './scenes'
 import { isFirstSunday } from './firstSunday'
 import { QR_DONATIONS } from './assets/qrDonations'
+import { MEDIA_BASE, welcomeBackground } from './welcomeVideo'
 
 /**
  * The ready-made order of service. Starting from it drops the whole Sunday
@@ -16,7 +17,9 @@ export interface ServiceTemplate {
   name: string
   /** one-line summary shown in the picker */
   description: string
-  build: () => ServiceItem[]
+  /** `date` is the service's own date when known (a pulled service has one);
+   *  without it the template works from today. */
+  build: (date?: Date) => ServiceItem[]
 }
 
 /** A titled section item holding a single bilingual "title card" placeholder.
@@ -38,9 +41,6 @@ function section(title: string, kind: ItemKind, telugu: string, english: string)
   return { id: uid(), title, kind, slides: [slide], ...broadcastDefaults(kind) }
 }
 
-/** The church site serves the service clips; they need a direct URL because the
- *  projector, the phones and OBS each load them into a plain <video>. */
-const MEDIA_BASE = 'https://cantica-web.onrender.com/media'
 
 /**
  * Sunday's broadcast rule: every item reaches the projector and the
@@ -63,8 +63,9 @@ const ROOM_ONLY = { noBroadcastUsers: true, noBroadcastStream: true }
 
 /** A hosted clip, attached exactly as "Add media by URL" would build it — so it
  *  reaches the web broadcast and not only the local output. */
-function clip(title: string, file: string): ServiceItem {
-  const background: Background = { type: 'video', value: `${MEDIA_BASE}/${file}`, fit: 'cover' }
+function clip(title: string, file: string | Background): ServiceItem {
+  const background: Background =
+    typeof file === 'string' ? { type: 'video', value: `${MEDIA_BASE}/${file}`, fit: 'cover' } : file
   return {
     id: uid(),
     title,
@@ -208,8 +209,9 @@ export const SERVICE_TEMPLATES: ServiceTemplate[] = [
     name: 'Sunday Worship Service',
     description:
       'Welcome, clock, Sunday School, the Word, offerings, the blessing, media, announcements and a closing thank-you. Communion is added on the first Sunday of the month.',
-    build: () => [
-      clip('Welcome', 'welcome.mp4'),
+    build: (date) => [
+      // Christmas and Easter open on their own welcome, when one is set here.
+      clip('Welcome', welcomeBackground(date).background),
       clock(),
       clip('Sunday School', 'sunday-school.mp4'),
       { ...section('Sermon', 'text', 'వాక్యోపదేశం', 'Sermon'), ...ON_AIR },
