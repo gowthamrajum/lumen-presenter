@@ -1,5 +1,6 @@
 import { app, shell, BrowserWindow, ipcMain, screen, dialog, protocol, powerSaveBlocker } from 'electron'
 import { initAutoUpdate } from './autoUpdate'
+import { fillDisplay, forgetDisplay, restoreAllDisplaysSync, restoreDisplay } from './displayMode'
 import { relayBase, startServiceFeed, stopServiceFeed } from './serviceFeed'
 import { rendererBase, startRendererServer, stopRendererServer } from './rendererServer'
 import { basename, join } from 'path'
@@ -310,7 +311,10 @@ function buildOutputWindow(
 
   win.on('ready-to-show', () => win.show())
   win.on('closed', () => {
-    if (outputs.get(display.id) === win) outputs.delete(display.id)
+    if (outputs.get(display.id) === win) {
+      outputs.delete(display.id)
+      void restoreDisplay(display.id)
+    }
     broadcastScreens()
   })
 
@@ -331,13 +335,15 @@ function closeScreen(displayId: number): void {
     win.removeAllListeners('closed')
     win.destroy()
   }
+  void restoreDisplay(displayId)
   broadcastScreens()
 }
 
 function closeAllOutputs(): void {
-  for (const win of outputs.values()) {
+  for (const [displayId, win] of outputs) {
     win.removeAllListeners('closed')
     win.destroy()
+    void restoreDisplay(displayId)
   }
   outputs.clear()
   syncSleepBlock()
@@ -361,6 +367,32 @@ function syncSleepBlock(): void {
     if (powerSaveBlocker.isStarted(sleepBlock)) powerSaveBlocker.stop(sleepBlock)
     sleepBlock = null
   }
+}
+
+/**
+ * Before an output opens on a projector, run the projector at its own shape
+ * (see displayMode.ts): a 16:10 or 4:3 panel fed a 16:9 signal boxes Lumen in
+ * with black above and below. Only for an external display that is not the
+ * operator's own screen, and only once the screen has settled, so the window
+ * that follows is built at the new size.
+ */
+async function fillProjector(displayId: number): Promise<void> {
+  const display = screen.getAllDisplays().find((d) => d.id === displayId)
+  if (!display || display.internal || displayId === controlDisplayId()) return
+  const settled = new Promise<void>((resolve) => {
+    const done = (): void => {
+      clearTimeout(timer)
+      screen.removeListener('display-metrics-changed', onChange)
+      // macOS sends the change in pieces; give the last of them a moment.
+      setTimeout(resolve, 400)
+    }
+    const onChange = (_e: unknown, d: Electron.Display): void => {
+      if (d.id === displayId) done()
+    }
+    const timer = setTimeout(done, 3000)
+    screen.on('display-metrics-changed', onChange)
+  })
+  if (await fillDisplay(displayId)) await settled
 }
 
 /** Assign an output role to a display (opening / replacing / closing its window). */
@@ -456,7 +488,10 @@ function listDisplays(): DisplayInfo[] {
 function registerIpc(): void {
   ipcMain.handle(IPC.displaysList, () => listDisplays())
   ipcMain.handle(IPC.screensStatus, () => screensStatus())
-  ipcMain.handle(IPC.screenSet, (_e, displayId: number, role: ScreenRole) => setScreen(displayId, role))
+  ipcMain.handle(IPC.screenSet, async (_e, displayId: number, role: ScreenRole) => {
+    if (role !== 'off') await fillProjector(displayId)
+    return setScreen(displayId, role)
+  })
   ipcMain.handle(IPC.screenMotion, async (_e, displayId: number) => {
     motionChoice = Number(displayId)
     await saveOutputPrefs()
@@ -1144,11 +1179,22 @@ app.whenReady().then(async () => {
 
   const onDisplaysChanged = (): void => {
     pruneOutputs()
+    // A display's mode can change under an open output (Lumen's own switch,
+    // another presentation app's, or the room's). Keep each full-screen output
+    // the size of its display, or it is left boxed in at the old size.
+    for (const [displayId, win] of outputs) {
+      if (win.isDestroyed() || win._windowed || win.isFullScreen()) continue
+      const d = screen.getAllDisplays().find((x) => x.id === displayId)
+      if (d) win.setBounds(d.bounds)
+    }
     controlWindow?.webContents.send(IPC.displaysChanged, listDisplays())
     broadcastScreens()
   }
   screen.on('display-added', onDisplaysChanged)
-  screen.on('display-removed', onDisplaysChanged)
+  screen.on('display-removed', (_e, d) => {
+    forgetDisplay(d.id)
+    onDisplaysChanged()
+  })
   screen.on('display-metrics-changed', onDisplaysChanged)
 
   app.on('activate', () => {
@@ -1157,6 +1203,7 @@ app.whenReady().then(async () => {
 })
 
 app.on('will-quit', () => {
+  restoreAllDisplaysSync()
   stopServiceFeed()
   stopRendererServer()
 })
